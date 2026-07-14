@@ -1,0 +1,147 @@
+<style>
+    .woocommerce-pagination {
+        display: none !important;
+    }
+
+    #load-more-wrapper {
+        text-align: center;
+        padding: 30px;
+    }
+
+    #load-more-products {
+        cursor: pointer;
+        transition: opacity .2s ease;
+        background-color: #ffcc01;
+        color: black;
+        border: 0;
+        font-family: 'Montserrat';
+        font-weight: 500;
+    }
+
+    #load-more-products:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    #infinite-loader {
+        display: none;
+        margin-top: 20px;
+        color: #ffcc01;
+        font-weight: 600;
+    }
+</style>
+
+<div id="load-more-wrapper">
+
+    <button id="load-more-products" class="elementor-button">
+        <span class="elementor-button-text">Load More Products</span>
+    </button>
+
+    <div id="infinite-loader">
+        <i class="eicon-spinner eicon-animation-spin" style="font-size:28px;"></i>
+
+        <div style="margin-top:10px;">
+            Loading more products...
+        </div>
+    </div>
+
+</div>
+
+<script>
+jQuery(function($){
+
+    let loading = false;
+    let finished = false;
+
+    function getNextPageUrl(){
+
+        let current = $('.woocommerce-pagination .current').text().trim();
+
+        if(!current) current = 1;
+
+        current = parseInt(current);
+
+        let nextLink = $('.woocommerce-pagination a.page-numbers').filter(function(){
+
+            return parseInt($(this).text()) === current + 1;
+
+        }).first();
+
+        if(nextLink.length){
+            return nextLink.attr('href');
+        }
+
+        return null;
+    }
+
+    function loadMore(){
+
+        if(loading || finished) return;
+
+        let url = getNextPageUrl();
+
+        if(!url){
+            finished = true;
+            $('#load-more-wrapper').hide();
+            return;
+        }
+
+        loading = true;
+
+        $('#load-more-products').prop('disabled', true);
+
+        $('#infinite-loader').show();
+
+        $.get(url,function(response){
+
+            let html = $('<div>').html(response);
+
+            let products = html.find('ul.products > li');
+
+            $('ul.products').append(products);
+
+            let pagination = html.find('.woocommerce-pagination');
+
+            if(pagination.length){
+
+                $('.woocommerce-pagination').replaceWith(pagination);
+
+                if(!getNextPageUrl()){
+                    finished = true;
+                    $('#load-more-wrapper').hide();
+                }
+
+            }else{
+
+                finished = true;
+                $('#load-more-wrapper').hide();
+
+            }
+
+        }).always(function(){
+
+            loading = false;
+
+            $('#load-more-products').prop('disabled', false);
+
+            $('#infinite-loader').hide();
+
+        });
+
+    }
+
+    $('#load-more-products').on('click', function(e){
+
+        e.preventDefault();
+
+        loadMore();
+
+    });
+
+    // Hide the button immediately if there isn't another page
+    if(!getNextPageUrl()){
+        $('#load-more-wrapper').hide();
+    }
+
+});
+</script>
